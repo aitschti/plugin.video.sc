@@ -27,28 +27,64 @@ TIME_LIMIT = 600
 MAX_BODY = 8192
 
 
+# Dark page with a red bar, in the colours of the site
+STYLE = (
+    "*{box-sizing:border-box}"
+    "body{margin:0;background:#000;color:#fff;font-family:Inter,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
+    "font-size:16px;line-height:1.5}"
+    "header{background:#a2252d;padding:.9em 1.25em;display:flex;align-items:center;gap:.75em}"
+    "header .logo{font-weight:800;font-size:1.4em;letter-spacing:.02em}"
+    "header .sub{color:#f3d3d5;font-size:.95em}"
+    "main{max-width:38em;margin:2em auto;padding:0 1em}"
+    "h1{font-size:1.6em;font-weight:600;margin:0 0 .75em}"
+    ".card{background:#1f1f1f;border-radius:10px;padding:1.25em 1.5em;margin-bottom:1.25em}"
+    "ol{margin:0;padding-left:1.25em;color:#ddd}li{margin:.35em 0}"
+    "code{background:#333;border-radius:4px;padding:.05em .35em;color:#fff}"
+    "label{display:block;color:#bbb;font-size:.9em;margin:.9em 0 .35em}"
+    "textarea,input{width:100%;background:#2b2b2b;color:#fff;border:1px solid #444;border-radius:8px;"
+    "font:inherit;padding:.6em .75em;outline:none}"
+    "textarea:focus,input:focus{border-color:#e0313b}"
+    "input[name=code]{max-width:8em;letter-spacing:.2em;font-weight:600}"
+    "button{display:block;margin-top:1.5em;background:#d7232d;color:#fff;border:0;border-radius:999px;font:inherit;"
+    "font-weight:600;padding:.65em 2em;cursor:pointer}button:hover{background:#ec3a43}"
+    ".msg{border-radius:8px;padding:.75em 1em;margin-bottom:1.25em}"
+    ".err{background:#3a1215;border-left:4px solid #e0313b}"
+    ".ok{background:#12301b;border-left:4px solid #2fbf5b}")
+
+
 def _page(body_html):
     return ("<!DOCTYPE html><html><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-            "<title>SC</title><style>body{font-family:sans-serif;max-width:40em;margin:2em auto;padding:0 1em;line-height:1.4}"
-            "textarea,input{width:100%;box-sizing:border-box;font-size:1em;padding:.4em}"
-            "button{font-size:1em;padding:.5em 1.5em;margin-top:1em}.err{color:#b00}.ok{color:#070}</style></head>"
-            "<body>" + body_html + "</body></html>").encode("utf-8")
+            "<title>SC</title><style>" + STYLE + "</style></head><body>"
+            "<header><span class='logo'>SC</span><span class='sub'>%s</span></header><main>"
+            % html.escape(L(30800, "Online account")) +
+            body_html + "</main></body></html>").encode("utf-8")
 
 
 def _form(message=""):
     e = html.escape
     return _page(
-        "<h2>%s</h2>" % e(L(30816, "Connect SC to your Stripchat account")) +
+        "<h1>%s</h1>" % e(L(30816, "Connect SC to your Stripchat account")) +
         (message or "") +
-        "<p>%s</p>" % e(L(30817, "Log in on stripchat.com in a browser. Chrome, Edge: F12 > Application > Cookies > "
-                                 "https://stripchat.com. Firefox: Shift+F9 (Storage) > Cookies > https://stripchat.com. "
-                                 "Copy the value of stripchat_com_sessionId.")) +
-        "<form method='post'><label>%s<br><textarea name='cookie' rows='3' autocomplete='off'></textarea></label>"
+        "<div class='card'><ol><li>%s</li><li>%s</li><li>%s</li></ol></div>" % (
+            e(L(30817, "Log in on stripchat.com in a browser.")),
+            e(L(30836, "Open the cookies of https://stripchat.com. Chrome, Edge: F12 > Application > Cookies. "
+                       "Firefox: Shift+F9 (Storage) > Cookies.")),
+            e(L(30837, "Copy the value of {0} and paste it below, together with the code shown in Kodi."))
+            .replace("{0}", "<code>stripchat_com_sessionId</code>")) +
+        "<form method='post' class='card'><label for='cookie'>%s</label>"
+        "<textarea id='cookie' name='cookie' rows='3' autocomplete='off' spellcheck='false'></textarea>"
         % e(L(30818, "Session cookie")) +
-        "<p><label>%s<br><input name='code' inputmode='numeric' autocomplete='off'></label></p>"
+        "<label for='code'>%s</label><input id='code' name='code' inputmode='numeric' maxlength='4' autocomplete='off'>"
         % e(L(30819, "Code shown in Kodi")) +
         "<button type='submit'>%s</button></form>" % e(L(30820, "Connect")))
+
+
+def _done(info=None):
+    text = html.escape(L(30821, "Connected. You can close this page."))
+    if info:
+        text = html.escape(L(30807, "Connected as {0}.").format(info["username"])) + "<br>" + text
+    return _page("<div class='msg ok'>%s</div>" % text)
 
 
 def _local_ip():
@@ -80,7 +116,7 @@ def _make_handler(code, state):
 
         def do_GET(self):
             if state.get("result"):
-                self._send(_page("<p class='ok'>%s</p>" % html.escape(L(30821, "Connected. You can close this page."))))
+                self._send(_done())
             else:
                 self._send(_form())
 
@@ -90,7 +126,7 @@ def _make_handler(code, state):
                 self._send(_form(), 413)
                 return
             fields = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
-            err = lambda text: "<p class='err'>%s</p>" % html.escape(text)
+            err = lambda text: "<div class='msg err'>%s</div>" % html.escape(text)
             with state["lock"]:
                 if state.get("result"):
                     self.do_GET()
@@ -110,9 +146,8 @@ def _make_handler(code, state):
                     return
                 account.save(session_id, info["user_id"], info["username"])
                 state["result"] = info
-                self._send(_page("<p class='ok'>%s</p><p>%s</p>" % (
-                    html.escape(L(30807, "Connected as {0}.").format(info["username"])),
-                    html.escape(L(30821, "Connected. You can close this page.")))))
+                self._send(_done(info))
+
     return Handler
 
 
