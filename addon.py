@@ -1302,7 +1302,6 @@ def get_ctx_for_cam_item(username, remove=False, model_id=None, online=False):
         commands.append(('[COLOR %s]%s - %s [/COLOR]' % (ACCOUNT_COLOR, ADDON_SHORTNAME, label),
                          'RunScript(%s, %s, ctx_online_favourite, %s, %s, %s)'
                          % (ADDON_NAME, sys.argv[1], "remove" if online else "add", mid or 0, username)))
-    commands.append(('[COLOR orange]' + ADDON_SHORTNAME + ' - ' + L(30642, "Refresh thumbnails") + ' [/COLOR]','RunScript(' + ADDON_NAME + ', ' + str(sys.argv[1]) + ', ctx_thumbnails_delete)'))
     # Profile info
     commands.append((L(30643, "Show profile albums"),"Container.Update(%s?%s)" % ( sys.argv[0],  "getalbums=" + username)))
     commands.append((L(30644, "Show profile videos"),"Container.Update(%s?%s)" % ( sys.argv[0],  "getvideos=" + username)))

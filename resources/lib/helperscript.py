@@ -101,9 +101,6 @@ if sys.argv[2]:
         import account_server
         if account_server.connect_dialog():
             xbmc.executebuiltin("Container.Refresh")
-    if cmd == "ctx_thumbnails_delete":
-        sc.tool_thumbnails_delete_from_db()
-        xbmc.executebuiltin("Container.Refresh")
     if cmd == "ctx_download_video":
         # Arguments are percent encoded by the caller, see get_ctx_for_video_item()
         if len(sys.argv) >= 7:
