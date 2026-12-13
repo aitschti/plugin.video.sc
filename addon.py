@@ -279,13 +279,20 @@ def tool_account_check():
     else:
         account_expired()
 
+# A Kodi that runs for weeks (e.g. on a TV box) still renews the session this often
+ACCOUNT_CHECK_INTERVAL = 12 * 3600
+
 def check_account_once():
-    """Check the stored session once per Kodi run, when the main menu opens. An expired session is removed,
-    so the online items do not show. Without an answer from the site the session stays and is checked next time."""
+    """Check the stored session when the main menu opens: once per Kodi run, and again after
+    ACCOUNT_CHECK_INTERVAL. An expired session is removed, so the online items do not show.
+    Without an answer from the site the session stays and is checked next time."""
     prop = "%s.account_checked" % ADDON_NAME
     home = xbmcgui.Window(10000)
     acc = account.load()
-    if not acc or home.getProperty(prop) == account.session_key(acc):
+    if not acc:
+        return
+    key, _, stamp = home.getProperty(prop).partition("|")
+    if key == account.session_key(acc) and stamp.isdigit() and time() - int(stamp) < ACCOUNT_CHECK_INTERVAL:
         return
     info = account.session_info(acc["session_id"], timeout=5)
     if info is None:
@@ -294,8 +301,8 @@ def check_account_once():
     elif info:
         # Keep the session alive, as an open browser tab does
         account.keep_alive(acc["session_id"], info)
-        # Remember which session was checked (a new cookie gets checked again)
-        home.setProperty(prop, account.session_key(acc))
+        # Remember which session was checked and when (a new cookie gets checked again)
+        home.setProperty(prop, "%s|%d" % (account.session_key(acc), time()))
 
 def account_expired():
     """Remove the expired session, tell the user and go back to the main menu without the online items."""
