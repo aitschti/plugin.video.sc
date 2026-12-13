@@ -129,6 +129,36 @@ def offline_favourites(session_id, limit=60, max_pages=50):
     return models
 
 
+def set_favourite(session_id, model_id, add):
+    """Add or remove one online favourite. Returns True on success, False on an error,
+    None if the session is no longer valid. Every write gets a fresh csrf token."""
+    info = session_info(session_id)
+    if not info:
+        return None
+    uid = info["user_id"]
+    if add:
+        status, _ = call(session_id, "PUT", "/api/front/users/%s/favorites/%s" % (uid, model_id), csrf_body(info))
+    else:
+        status, _ = call(session_id, "DELETE", "/api/front/users/%s/favorites" % uid,
+                         csrf_body(info, favoriteIds=[model_id]))
+    log("favourite %s: http %s" % ("add" if add else "remove", status))
+    return status in (200, 204)
+
+
+def wait_for_favourite(session_id, user_id, model_id, present, timeout=10):
+    """Wait until the id list shows the change (it follows with a delay of a few seconds)."""
+    monitor = xbmc.Monitor()
+    end = timeout
+    while end > 0:
+        ids = favourite_ids(session_id, user_id)
+        if ids is not None and (model_id in ids) == present:
+            return True
+        if monitor.waitForAbort(1):
+            return False
+        end -= 1
+    return False
+
+
 def csrf_body(info, **extra):
     """Body for a write request: csrf fields from session_info() plus a random 'uniq'."""
     body = {k: info[k] for k in ("csrfToken", "csrfTimestamp", "csrfNotifyTimestamp")}

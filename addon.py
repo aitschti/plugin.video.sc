@@ -113,15 +113,15 @@ SITE_CATS_C     = ((L(30524, "Search"), "fuzzy/couples", L(30537, "Search for ca
 SITE_CATS_T     = ((L(30524, "Search"), "fuzzy/trans", L(30538, "Search for cams in trans category")),
                    (L(30539, "All"), "category/trans", ""),
                    (L(30540, "New cams"), "category/trans/autoTagNew", ""))
+# Colour of the online account menu and context menu items
+ACCOUNT_COLOR = "deepskyblue"
+
 SITE_TOOLS = ((L(30554, "Backup Favourites"), "tool=fav-backup", L(30559, "Backup favourites (Set backup location in settings first).")),
               (L(30555, "Restore Favourites"), "tool=fav-restore", L(30560, "Restore your favourites from backup location.")),
               (L(30556, "Delete Thumbnails"), "tool=thumbnails-delete", L(30561, "Delete cached stripchat related thumbnail files and database entries.")),
               (L(30557, "Update Model IDs"), "tool=fav-update", L(30562, "Update favourites DB (model IDs).")),
               (L(30558, "Import Keys from File"), "tool=import-keys", L(30563, "Import pkey and pdkey from a text file (format: pkey:pdkey).")),
-              (L(30802, "Connect online account"), "tool=account-connect", L(30803, "Connect your Stripchat account with the session cookie from a browser. A small page in your network takes the cookie.")))
-
-# Colour of the online account menu items
-ACCOUNT_COLOR = "deepskyblue"
+              ("[COLOR %s]%s[/COLOR]" % (ACCOUNT_COLOR, L(30802, "Connect online account")), "tool=account-connect", L(30803, "Connect your Stripchat account with the session cookie from a browser. A small page in your network takes the cookie.")))
 
 # Strings
 STRINGS = {
@@ -306,6 +306,11 @@ def get_online_favourites():
     if DEL_THUMBS_ON_STARTUP:
         sc.tool_thumbnails_delete_from_db()
 
+    # The context menu needs the ids too
+    global _online_ids
+    _online_ids = set(ids)
+    # The offline list may still hold a favourite removed a moment ago
+    offline = [m for m in offline if m.get("id") in _online_ids]
     # Ids that are not in the offline list: read their cam data in parallel
     offline_ids = {m.get("id") for m in offline}
     other_ids = [i for i in ids if i not in offline_ids]
@@ -344,7 +349,7 @@ def get_online_favourites():
         vit.setPlot(get_tag_string_for_plot(user) + L(30587, "Status: {0}").format(get_status_nice(status)) + "\n"
                     + get_prices_string_for_plot(user))
         vit.setPlaycount(0)
-        li.addContextMenuItems(get_ctx_for_cam_item(username), True)
+        li.addContextMenuItems(get_ctx_for_cam_item(username, None, user.get("id")), True)
         items.append((sys.argv[0] + '?playactor=' + username, li, False))
 
     xbmcplugin.setContent(PLUGIN_ID, 'videos')
@@ -508,7 +513,7 @@ def get_favourites():
         # Clear playcount for directory items
         vit.setPlaycount(0)
         # Context menu        
-        li.addContextMenuItems(get_ctx_for_cam_item(username, True), True)
+        li.addContextMenuItems(get_ctx_for_cam_item(username, True, user_id), True)
         # Append to list
         items.append((url, li, False))
 
@@ -1055,11 +1060,8 @@ def search_actor():
             vit = li.getVideoInfoTag()
 
             # Context menu
-            commands = []
-            commands.append(('[COLOR orange]' + ADDON_SHORTNAME + ' - ' + L(30640, "Add as favourite") + ' [/COLOR]','RunScript(' + ADDON_NAME + ', ' + str(sys.argv[1]) + ', ctx_add_favourite, ' + s + ')'))
-            commands.append((L(30643, "Show profile albums"),"Container.Update(%s?%s)" % ( sys.argv[0],  "getalbums=" + s)))
-            commands.append((L(30644, "Show profile videos"),"Container.Update(%s?%s)" % ( sys.argv[0],  "getvideos=" + s)))
-            li.addContextMenuItems(commands, True)
+            model_id = ((data.get("user") or {}).get("user") or {}).get("id") if isinstance(data, dict) else None
+            li.addContextMenuItems(get_ctx_for_cam_item(s, None, model_id), True)
 
             # Regex bio stats
             # Bio stats
@@ -1243,18 +1245,61 @@ def get_cam_infos_as_items(cams):
             # Clear playcount for directory items
             vit.setPlaycount(0)
             # Context menu
-            li.addContextMenuItems(get_ctx_for_cam_item(username), True)
+            li.addContextMenuItems(get_ctx_for_cam_item(username, None, item.get('id')), True)
             items.append((url, li, False))
     return items
 
-def get_ctx_for_cam_item(username, remove=False):
-    # Context menu
+_online_ids = False
+
+def get_online_ids():
+    """Model ids of the online favourites as a set (read once per call of the add-on),
+    None if no account is connected. An empty set if the list cannot be read."""
+    global _online_ids
+    if _online_ids is False:
+        acc = account.load()
+        if not acc:
+            _online_ids = None
+        else:
+            ids = account.favourite_ids(acc["session_id"], acc["user_id"])
+            _online_ids = set(ids or [])
+    return _online_ids
+
+_local_users = None
+
+def get_local_users():
+    """Usernames in the local favourites (lower case)."""
+    global _local_users
+    if _local_users is None:
+        try:
+            db_con = sc.connect_favourites_db()
+            _local_users = {row[0].lower() for row in db_con.execute("SELECT user FROM favourites")}
+            db_con.close()
+        except Exception:
+            _local_users = set()
+    return _local_users
+
+def get_ctx_for_cam_item(username, remove=None, model_id=None):
+    # Context menu. remove: True/False for the local favourites, None to look it up
     commands = []
+    if remove is None:
+        remove = username.lower() in get_local_users()
     # Favourites
     if remove:
         commands.append(('[COLOR orange]' + ADDON_SHORTNAME + ' - ' + L(30641, "Remove favourite") + ' [/COLOR]','RunScript(' + ADDON_NAME + ', ' + str(sys.argv[1]) + ', ctx_remove_favourite, ' + username + ')'))
     else:
         commands.append(('[COLOR orange]' + ADDON_SHORTNAME + ' - ' + L(30640, "Add as favourite") + ' [/COLOR]','RunScript(' + ADDON_NAME + ', ' + str(sys.argv[1]) + ', ctx_add_favourite, ' + username + ')'))
+    # Online favourites, only with a connected account
+    online_ids = get_online_ids()
+    if online_ids is not None:
+        try:
+            mid = int(model_id) if model_id else None
+        except (TypeError, ValueError):
+            mid = None
+        online = mid is not None and mid in online_ids
+        label = L(30829, "Remove online favourite") if online else L(30828, "Add online favourite")
+        commands.append(('[COLOR %s]%s - %s [/COLOR]' % (ACCOUNT_COLOR, ADDON_SHORTNAME, label),
+                         'RunScript(%s, %s, ctx_online_favourite, %s, %s, %s)'
+                         % (ADDON_NAME, sys.argv[1], "remove" if online else "add", mid or 0, username)))
     commands.append(('[COLOR orange]' + ADDON_SHORTNAME + ' - ' + L(30642, "Refresh thumbnails") + ' [/COLOR]','RunScript(' + ADDON_NAME + ', ' + str(sys.argv[1]) + ', ctx_thumbnails_delete)'))
     # Profile info
     commands.append((L(30643, "Show profile albums"),"Container.Update(%s?%s)" % ( sys.argv[0],  "getalbums=" + username)))
