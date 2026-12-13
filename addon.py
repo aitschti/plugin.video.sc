@@ -242,7 +242,7 @@ def get_menu(param):
             ("[COLOR %s]%s[/COLOR]" % (ACCOUNT_COLOR, L(30801, "Online favourites")), "account=favourites",
              L(30823, "Favourites of your Stripchat account.")),
             ("[COLOR %s]%s[/COLOR]" % (ACCOUNT_COLOR, L(30800, "Online account")), "sitecat=account",
-             L(30824, "Status of the connected Stripchat account, reconnect or disconnect."))]
+             L(30824, "Check the session, enter a new session cookie or disconnect."))]
         
     # Build menu items
     items = []

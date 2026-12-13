@@ -68,8 +68,7 @@ def _form(message=""):
         (message or "") +
         "<div class='card'><ol><li>%s</li><li>%s</li><li>%s</li></ol></div>" % (
             e(L(30817, "Log in on stripchat.com in a browser.")),
-            e(L(30836, "Open the cookies of https://stripchat.com. Chrome, Edge: F12 > Application > Cookies. "
-                       "Firefox: Shift+F9 (Storage) > Cookies.")),
+            e(L(30836, "Open the cookies of https://stripchat.com. Chrome, Edge: F12 > Application > Cookies. Firefox: Shift+F9 (Storage) > Cookies.")),
             e(L(30837, "Copy the value of {0} and paste it below, together with the code shown in Kodi."))
             .replace("{0}", "<code>stripchat_com_sessionId</code>")) +
         "<form method='post' class='card'><label for='cookie'>%s</label>"
@@ -141,8 +140,7 @@ def _make_handler(code, state):
                 session_id = account.parse_cookie_input((fields.get("cookie") or [""])[0])
                 info = account.session_info(session_id) if session_id else None
                 if not info:
-                    self._send(_form(err(L(30808, "The cookie was not accepted. Check that you are logged in on "
-                                                  "stripchat.com and copy it again."))), 400)
+                    self._send(_form(err(L(30808, "The cookie was not accepted. Check that you are logged in on stripchat.com and copy it again."))), 400)
                     return
                 account.save(session_id, info["user_id"], info["username"])
                 state["result"] = info
