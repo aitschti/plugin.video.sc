@@ -45,7 +45,7 @@ STYLE = (
     "font:inherit;padding:.6em .75em;outline:none}"
     "textarea:focus,input:focus{border-color:#e0313b}"
     "input[name=code]{max-width:8em;letter-spacing:.2em;font-weight:600}"
-    "button{display:block;margin-top:1.5em;background:#d7232d;color:#fff;border:0;border-radius:999px;font:inherit;"
+    "button{display:block;margin-top:2em;background:#d7232d;color:#fff;border:0;border-radius:999px;font:inherit;"
     "font-weight:600;padding:.65em 2em;cursor:pointer}button:hover{background:#ec3a43}"
     ".msg{border-radius:8px;padding:.75em 1em;margin-bottom:1.25em}"
     ".err{background:#3a1215;border-left:4px solid #e0313b}"
