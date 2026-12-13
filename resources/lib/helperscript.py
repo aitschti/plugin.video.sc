@@ -52,6 +52,10 @@ if sys.argv[2]:
     if cmd == "ctx_remove_favourite":
         ctx_remove_favourite(sys.argv[3])
         xbmc.executebuiltin("Container.Refresh")
+    if cmd == "account_connect":
+        import account_server
+        if account_server.connect_dialog():
+            xbmc.executebuiltin("Container.Refresh")
     if cmd == "ctx_thumbnails_delete":
         sc.tool_thumbnails_delete_from_db()
         xbmc.executebuiltin("Container.Refresh")

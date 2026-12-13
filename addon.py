@@ -12,6 +12,7 @@ import urllib.error
 import socket
 from resources.lib import proxy_module
 from resources.lib import utils as sc
+from resources.lib import account
 
 
 # Common config constants (avilable in all modules)
@@ -116,7 +117,11 @@ SITE_TOOLS = ((L(30554, "Backup Favourites"), "tool=fav-backup", L(30559, "Backu
               (L(30555, "Restore Favourites"), "tool=fav-restore", L(30560, "Restore your favourites from backup location.")),
               (L(30556, "Delete Thumbnails"), "tool=thumbnails-delete", L(30561, "Delete cached stripchat related thumbnail files and database entries.")),
               (L(30557, "Update Model IDs"), "tool=fav-update", L(30562, "Update favourites DB (model IDs).")),
-              (L(30558, "Import Keys from File"), "tool=import-keys", L(30563, "Import pkey and pdkey from a text file (format: pkey:pdkey).")))
+              (L(30558, "Import Keys from File"), "tool=import-keys", L(30563, "Import pkey and pdkey from a text file (format: pkey:pdkey).")),
+              (L(30802, "Connect online account"), "tool=account-connect", L(30803, "Connect your Stripchat account with the session cookie from a browser. A small page in your network takes the cookie.")))
+
+# Colour of the online account menu items
+ACCOUNT_COLOR = "deepskyblue"
 
 # Strings
 STRINGS = {
@@ -142,6 +147,8 @@ def evaluate_request():
     # Map parameters to functions
     param_map = {
         "sitecat=": get_menu,
+        # Before "favourites", which is part of "account=favourites"
+        "account=": get_account_list,
         "favourites": get_favourites,
         "search": search_actor,
         "getProfile": get_profile_data,
@@ -170,6 +177,8 @@ def evaluate_request():
                 func(re.findall(r'\?getProfile=(.*)', param)[0])
             elif key == "tool=":
                 handle_tool(re.findall(r'\?tool=(.*)', param)[0])
+            elif key == "account=":
+                func(re.findall(r'\?account=(.*)', param)[0])
             elif key == "playactor=":
                 func(re.findall(r'\?playactor=(.*)', param)[0])
             elif key == "getalbums=":
@@ -199,7 +208,10 @@ def handle_tool(tool):
         "fav-restore": sc.tool_fav_restore,
         "thumbnails-delete": sc.tool_thumbnails_delete,
         "fav-update": sc.tool_fav_update,
-        "import-keys": sc.tool_import_keys
+        "import-keys": sc.tool_import_keys,
+        "account-connect": tool_account_connect,
+        "account-check": tool_account_check,
+        "account-disconnect": tool_account_disconnect
     }
     if tool in tool_map:
         tool_map[tool]()
@@ -220,6 +232,16 @@ def get_menu(param):
         itemlist = SITE_CATS_T
     elif param == "tools":
         itemlist = SITE_TOOLS
+    elif param == "account":
+        itemlist = get_account_menu()
+    elif account.is_connected():
+        itemlist = list(SITE_MENU)
+        pos = [i[1] for i in itemlist].index("favourites") + 1
+        itemlist[pos:pos] = [
+            ("[COLOR %s]%s[/COLOR]" % (ACCOUNT_COLOR, L(30801, "Online favourites")), "account=favourites",
+             L(30823, "Favourites of your Stripchat account.")),
+            ("[COLOR %s]%s[/COLOR]" % (ACCOUNT_COLOR, L(30800, "Online account")), "sitecat=account",
+             L(30824, "Status of the connected Stripchat account, reconnect or disconnect."))]
         
     # Build menu items
     items = []
@@ -230,6 +252,104 @@ def get_menu(param):
         vit.setPlot(item[2])
         items.append((url, li, True))
 
+    xbmcplugin.addDirectoryItems(PLUGIN_ID, items)
+    xbmcplugin.endOfDirectory(PLUGIN_ID)
+
+def get_account_menu():
+    acc = account.load() or {}
+    return ((L(30812, "Connected as {0}").format(acc.get("username", "?")), "tool=account-check",
+             L(30825, "Check whether the session is still valid.")),
+            (L(30822, "Reconnect online account"), "tool=account-connect", L(30803, "Connect your Stripchat account with the session cookie from a browser. A small page in your network takes the cookie.")),
+            (L(30811, "Disconnect online account"), "tool=account-disconnect", L(30826, "Remove the stored session cookie from this device. Your local favourites stay.")))
+
+def tool_account_connect():
+    # The page runs as long as its dialog is open, so it runs as a script and not inside this directory call
+    xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
+    xbmc.executebuiltin("RunScript(%s, %s, account_connect)" % (ADDON_NAME, sys.argv[1]))
+
+def tool_account_check():
+    xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
+    acc = account.load()
+    info = account.session_info(acc["session_id"]) if acc else None
+    if info:
+        xbmcgui.Dialog().ok(L(30800, "Online account"), L(30807, "Connected as {0}.").format(info["username"]))
+    else:
+        xbmcgui.Dialog().ok(L(30800, "Online account"), L(30815, "The online account session has expired. Please connect it again."))
+
+def tool_account_disconnect():
+    xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
+    if xbmcgui.Dialog().yesno(L(30800, "Online account"), L(30813, "Do you really want to disconnect the online account? Your local favourites stay.")):
+        account.delete()
+        xbmcgui.Dialog().ok(L(30800, "Online account"), L(30814, "Online account disconnected."))
+        xbmc.executebuiltin("Container.Update(%s,replace)" % sys.argv[0])
+
+def get_account_list(name):
+    if name == "favourites":
+        get_online_favourites()
+    else:
+        xbmc.log(f"Unhandled account list: {name}", level=xbmc.LOGERROR)
+
+def get_online_favourites():
+    """Favourites of the connected online account. The site lists offline favourites with the session
+    cookie only, so the others are the ids not in that list, each read from the cam endpoint."""
+    acc = account.load()
+    ids = account.favourite_ids(acc["session_id"], acc["user_id"]) if acc else None
+    offline = account.offline_favourites(acc["session_id"]) if ids is not None else None
+    if offline is None:
+        xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
+        if acc and account.session_info(acc["session_id"]):
+            xbmcgui.Dialog().ok(L(30801, "Online favourites"), L(30827, "The online favourites could not be loaded. Please try again later."))
+        else:
+            xbmcgui.Dialog().ok(L(30801, "Online favourites"), L(30815, "The online account session has expired. Please connect it again."))
+        return
+
+    if DEL_THUMBS_ON_STARTUP:
+        sc.tool_thumbnails_delete_from_db()
+
+    # Ids that are not in the offline list: read their cam data in parallel
+    offline_ids = {m.get("id") for m in offline}
+    other_ids = [i for i in ids if i not in offline_ids]
+    cams = []
+    if other_ids:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=max(1, min(MAX_WORKERS or 8, len(other_ids)))) as pool:
+            results = pool.map(lambda i: sc.get_json_from_api(API_ENDPOINT_MODEL_WITH_ID.format(i), timeout=8), other_ids)
+        for data in results:
+            user = ((data or {}).get("user") or {}).get("user") or {}
+            if user.get("username"):
+                cams.append(user)
+    missing = len(other_ids) - len(cams)
+    account.log("online favourites: %d ids, %d offline, %d other, %d without data" % (len(ids), len(offline), len(other_ids), missing))
+
+    fav_default_icon = ADDON.getSettingBool('fav_default_icon')
+    items = []
+    for user in cams + offline:
+        username = user["username"]
+        status = user.get("status", "unknown")
+        is_off = status == "off"
+        label = get_username_string_from_status(username, status)
+        li = xbmcgui.ListItem(label)
+        vit = li.getVideoInfoTag()
+        fanart = user.get("previewUrl") or "DefaultVideo.png"
+        if is_off:
+            icon = get_icon_from_status(status) if fav_default_icon or not user.get("avatarUrl") else user["avatarUrl"]
+        elif status == "public" and user.get("snapshotTimestamp"):
+            icon = "https://img.doppiocdn.net/thumbs/{0}/{1}_webp".format(user["snapshotTimestamp"], user["id"])
+        else:
+            icon = get_icon_from_status(status)
+        li.setArt({'icon': icon, 'thumb': icon, 'fanart': fanart})
+        # Online first, then offline, each by name
+        vit.setSortTitle(("1" if is_off else "0") + " - " + username.lower())
+        vit.setTitle(label)
+        vit.setPlot(get_tag_string_for_plot(user) + L(30587, "Status: {0}").format(get_status_nice(status)) + "\n"
+                    + get_prices_string_for_plot(user))
+        vit.setPlaycount(0)
+        li.addContextMenuItems(get_ctx_for_cam_item(username), True)
+        items.append((sys.argv[0] + '?playactor=' + username, li, False))
+
+    xbmcplugin.setContent(PLUGIN_ID, 'videos')
+    xbmcplugin.addSortMethod(PLUGIN_ID, xbmcplugin.SORT_METHOD_VIDEO_SORT_TITLE)
+    xbmcplugin.addSortMethod(PLUGIN_ID, xbmcplugin.SORT_METHOD_LABEL)
     xbmcplugin.addDirectoryItems(PLUGIN_ID, items)
     xbmcplugin.endOfDirectory(PLUGIN_ID)
 
