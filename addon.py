@@ -257,8 +257,8 @@ def get_menu(param):
 
 def get_account_menu():
     acc = account.load() or {}
-    return ((L(30812, "Connected as {0} – check session").format(acc.get("username", "?")), "tool=account-check",
-             L(30825, "Check whether the session is still valid.")),
+    return ((L(30812, "Check session"), "tool=account-check",
+             L(30825, "Connected as {0}. Checks whether the session is still valid.").format(acc.get("username", "?"))),
             (L(30822, "Enter new session cookie"), "tool=account-connect", L(30803, "Connect your Stripchat account with the session cookie from a browser. A small page in your network takes the cookie.")),
             (L(30811, "Disconnect online account"), "tool=account-disconnect", L(30826, "Remove the stored session cookie from this device. Your local favourites stay.")))
 
