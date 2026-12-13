@@ -199,7 +199,7 @@
             <group id="1">
                 <setting id="del_thumbs_on_startup" type="boolean" label="30033">
                   <level>0</level>
-                  <default>false</default>
+                  <default>true</default>
                   <control type="toggle"/>
                 </setting>
                 <setting id="request_timeout" type="integer" label="30034" help="30062">
