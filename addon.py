@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.error
 import socket
 from resources.lib import proxy_module
-from resources.lib import utils as sc19
+from resources.lib import utils as sc
 
 
 # Common config constants (avilable in all modules)
@@ -195,11 +195,11 @@ def evaluate_request():
 
 def handle_tool(tool):
     tool_map = {
-        "fav-backup": sc19.tool_fav_backup,
-        "fav-restore": sc19.tool_fav_restore,
-        "thumbnails-delete": sc19.tool_thumbnails_delete,
-        "fav-update": sc19.tool_fav_update,
-        "import-keys": sc19.tool_import_keys
+        "fav-backup": sc.tool_fav_backup,
+        "fav-restore": sc.tool_fav_restore,
+        "thumbnails-delete": sc.tool_thumbnails_delete,
+        "fav-update": sc.tool_fav_update,
+        "import-keys": sc.tool_import_keys
     }
     if tool in tool_map:
         tool_map[tool]()
@@ -234,11 +234,11 @@ def get_menu(param):
     xbmcplugin.endOfDirectory(PLUGIN_ID)
 
 def get_profile_data(item):
-    model_id, model_err = sc19.get_model_id_for_user(item)
+    model_id, model_err = sc.get_model_id_for_user(item)
     if not model_id:
         xbmcgui.Dialog().ok(L(30500, "Error"), model_err or L(30505, "Could not resolve user id for {0}").format(item))
         return
-    data = sc19.get_data_from_page(API_ENDPOINT_MODEL_WITH_ID.format(model_id))
+    data = sc.get_data_from_page(API_ENDPOINT_MODEL_WITH_ID.format(model_id))
     data = json.loads(data)
     xbmc.log("AVATAR URL: " + data["user"]["user"]["avatarUrl"], 1)
     return data["user"]["user"]["avatarUrl"]
@@ -248,10 +248,10 @@ def get_favourites():
     
     # Clean Thumbnails before opening the list
     if DEL_THUMBS_ON_STARTUP:
-        sc19.tool_thumbnails_delete_from_db()
+        sc.tool_thumbnails_delete_from_db()
 
     # Connect to favourites db
-    db_con = sc19.connect_favourites_db()
+    db_con = sc.connect_favourites_db()
     conn = db_con.cursor()
     # Explicitly select both columns so we keep user_id for later use
     conn.execute("SELECT user, user_id FROM favourites")
@@ -289,7 +289,7 @@ def get_favourites():
         # Fetch all user data in parallel
         prg.update(0, L(30607, "Fetching user data..."))
         usernames = [username for username, user_id in res]
-        user_data_dict = sc19.fetch_user_data_parallel(usernames, API_ENDPOINT_MODEL_WITH_ID, MAX_WORKERS)
+        user_data_dict = sc.fetch_user_data_parallel(usernames, API_ENDPOINT_MODEL_WITH_ID, MAX_WORKERS)
     else:
         # Check snapshot availability in parallel (existing behavior)
         timestamp = int(time())
@@ -302,7 +302,7 @@ def get_favourites():
         
         if urls_to_check:
             prg.update(0, L(30608, "Checking snapshot availability..."))
-            image_availability = sc19.check_images_parallel(urls_to_check, MAX_WORKERS)
+            image_availability = sc.check_images_parallel(urls_to_check, MAX_WORKERS)
     
     # Now build the list items with pre-fetched data
     n = 0
@@ -434,7 +434,7 @@ def get_cams_by_category():
     xbmc.log("URL: " + url, 1)
 
     try:
-        data = sc19.get_data_from_page(url)
+        data = sc.get_data_from_page(url)
         cams = json.loads(data)
         
         # result for category has a filteredCount value
@@ -493,11 +493,11 @@ def get_viewers_count(actor, model_id=None):
     try:
         # Callers that already resolved the id pass it in to save a request
         if not model_id:
-            model_id = sc19.get_model_id_for_user(actor)[0]
+            model_id = sc.get_model_id_for_user(actor)[0]
             if not model_id:
                 return 0
         url = API_ENDPOINT_MEMBERS_WITH_ID.format(model_id)
-        data = sc19.get_data_from_page(url)
+        data = sc.get_data_from_page(url)
         data = json.loads(data)
         viewers = data["guests"] + data["spies"] + data["invisibles"] + data["greens"] + data["golds"] + data["regulars"]
         return viewers
@@ -511,11 +511,11 @@ def get_albums(actor):
     show_all = ADDON.getSettingBool('ctx_show_all_albums')
     
     try:
-        model_id, model_err = sc19.get_model_id_for_user(actor)
+        model_id, model_err = sc.get_model_id_for_user(actor)
         if not model_id:
             xbmcgui.Dialog().ok(L(30610, "Profile albums"), model_err or L(30505, "Could not resolve user id for {0}").format(actor))
             return
-        data = sc19.get_data_from_page(API_ENDPOINT_ALBUMS_WITH_ID.format(model_id))
+        data = sc.get_data_from_page(API_ENDPOINT_ALBUMS_WITH_ID.format(model_id))
         data = json.loads(data)
         data = data['albums']
         #xbmc.log(str(data), 1)
@@ -582,11 +582,11 @@ def get_albums(actor):
             
 def get_album(actor, id):
     try:
-        model_id, model_err = sc19.get_model_id_for_user(actor)
+        model_id, model_err = sc.get_model_id_for_user(actor)
         if not model_id:
             xbmcgui.Dialog().ok(L(30500, "Error"), model_err or L(30505, "Could not resolve user id for {0}").format(actor))
             return
-        data = sc19.get_data_from_page(API_ENDPOINT_ALBUM_WITH_ID.format(model_id,id))
+        data = sc.get_data_from_page(API_ENDPOINT_ALBUM_WITH_ID.format(model_id,id))
         data = json.loads(data)
 
         data = data['photos']
@@ -625,11 +625,11 @@ def get_videos(actor):
     show_all = ADDON.getSettingBool('ctx_show_all_videos')
     
     try:
-        model_id, model_err = sc19.get_model_id_for_user(actor)
+        model_id, model_err = sc.get_model_id_for_user(actor)
         if not model_id:
             xbmcgui.Dialog().ok(L(30611, "Profile videos"), model_err or L(30505, "Could not resolve user id for {0}").format(actor))
             return
-        data = sc19.get_data_from_page(API_ENDPOINT_VIDEOS_WITH_ID.format(model_id))
+        data = sc.get_data_from_page(API_ENDPOINT_VIDEOS_WITH_ID.format(model_id))
         data = json.loads(data)
         data = data['videos']
         
@@ -717,11 +717,11 @@ def show_picture(url):
 def slideshow2(actor, id):
     #xbmcgui.Dialog().ok("Slideshow", "Actor: " + actor + " Id: " + str(id))
     try:
-        model_id, model_err = sc19.get_model_id_for_user(actor)
+        model_id, model_err = sc.get_model_id_for_user(actor)
         if not model_id:
             xbmcgui.Dialog().ok(L(30500, "Error"), model_err or L(30505, "Could not resolve user id for {0}").format(actor))
             return
-        data = sc19.get_data_from_page(API_ENDPOINT_ALBUM_WITH_ID.format(model_id,id))
+        data = sc.get_data_from_page(API_ENDPOINT_ALBUM_WITH_ID.format(model_id,id))
         data = json.loads(data)
 
         data = data['photos']
@@ -757,7 +757,7 @@ def slideshow(actor, id):
     xbmc.executebuiltin("ActivateWindow(Pictures,"+ sys.argv[0] + '?getalbum=' + actor + "&id=" + id +")")
 
 def get_picture(url):
-    data = sc19.get_data_from_page(url)
+    data = sc.get_data_from_page(url)
     return data
 
 def play_actor(actor, genre="Stripchat"):
@@ -768,7 +768,7 @@ def play_actor(actor, genre="Stripchat"):
     # Try to play actor
     try:
         # Resolve model id first, the username endpoint is no longer served
-        model_id, model_err = sc19.get_model_id_for_user(actor)
+        model_id, model_err = sc.get_model_id_for_user(actor)
         if not model_id:
             xbmcgui.Dialog().ok(L(30500, "Error"), model_err or L(30512, "Could not retrieve data for this user. Temporarily not available or may not exist anymore."))
             xbmc.executebuiltin('Dialog.Close(busydialog)')
@@ -776,7 +776,7 @@ def play_actor(actor, genre="Stripchat"):
 
         # Fetch and store HTML
         url = API_ENDPOINT_MODEL_WITH_ID.format(model_id)
-        data = sc19.get_data_from_page(url)
+        data = sc.get_data_from_page(url)
         data = json.loads(data)
 
         if not data or "user" not in data:
@@ -800,7 +800,7 @@ def play_actor(actor, genre="Stripchat"):
         # Not live (public)
         if isLive == False:
             statusts = data["user"]["user"]["statusChangedAt"]
-            xbmcgui.Dialog().ok(STRINGS['not_live'], L(30586, "Status: {0}\nLast broadcast: {1}").format(USER_STATES_NICE["off"], sc19.format_timestamp_relative(statusts)))
+            xbmcgui.Dialog().ok(STRINGS['not_live'], L(30586, "Status: {0}\nLast broadcast: {1}").format(USER_STATES_NICE["off"], sc.format_timestamp_relative(statusts)))
             xbmc.executebuiltin('Dialog.Close(busydialog)')
             return
         # All other states
@@ -903,7 +903,7 @@ def search_actor():
     else:
         data = {}
         # Resolve model id first, a failed lookup means the username does not exist
-        model_id, model_err = sc19.get_model_id_for_user(s)
+        model_id, model_err = sc.get_model_id_for_user(s)
         if not model_id:
             xbmcgui.Dialog().ok(L(30506, "Nothing found"), model_err or L(30507, "Username does not exist. Please try again."))
             return
@@ -911,7 +911,7 @@ def search_actor():
         # Prepare request
         url = API_ENDPOINT_MODEL_WITH_ID.format(model_id)
         try:
-            data = sc19.get_data_from_page(url)
+            data = sc.get_data_from_page(url)
             data = json.loads(data)
 
         except urllib.error.HTTPError as e:
@@ -1014,7 +1014,7 @@ def search_actor2(primaryTag=None):
     xbmc.log(f"Search URL: {url}", 1)
     
     try:
-        data = sc19.get_data_from_page(url)
+        data = sc.get_data_from_page(url)
         cams = json.loads(data)
         xbmc.log("CAMS: " + str(len(cams['models'])),1)
         
@@ -1087,7 +1087,7 @@ def get_prices_string_for_plot(item):
 def get_cam_infos_as_items(cams):
     # Clean Thumbnails before opening the list
     if DEL_THUMBS_ON_STARTUP:
-        sc19.tool_thumbnails_delete_from_db()
+        sc.tool_thumbnails_delete_from_db()
         
     # Build kodi list items for virtual directory
     items = []
