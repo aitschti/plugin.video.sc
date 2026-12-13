@@ -4,6 +4,7 @@ The add-on does not log in itself (the site's login needs a captcha). The user c
 stripchat_com_sessionId from a browser where they are logged in, see account_server.py.
 The cookie value is never written to the log.
 """
+import hashlib
 import json
 import os
 import random
@@ -67,20 +68,34 @@ def delete():
         os.remove(ACCOUNT_FILE)
 
 
+def expire():
+    """The site no longer accepts the stored session: remove it, so the online items disappear."""
+    log("session expired, stored cookie removed")
+    delete()
+
+
+def session_key(acc):
+    """Short hash of the stored session, to tell a new cookie from the old one without keeping the value."""
+    return hashlib.sha256(acc["session_id"].encode()).hexdigest()[:12]
+
+
 def is_connected():
     return load() is not None
 
 
-def call(session_id, method, path, body=None):
+def call(session_id, method, path, body=None, timeout=TIMEOUT):
     """One request to the site with the session cookie. Returns (http status, parsed JSON or None)."""
     headers = {"User-Agent": UA, "Accept": "application/json", "Content-Type": "application/json",
                "Origin": BASE, "Referer": BASE + "/", "Cookie": "%s=%s" % (COOKIE_NAME, session_id)}
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
     try:
-        res = urllib.request.urlopen(req, timeout=TIMEOUT)
+        res = urllib.request.urlopen(req, timeout=timeout)
     except urllib.error.HTTPError as e:
         res = e
+    except (urllib.error.URLError, OSError) as e:
+        log("request failed: %s" % e.__class__.__name__, xbmc.LOGWARNING)
+        return 0, None
     text = res.read().decode("utf-8", "replace")
     try:
         return res.status, (json.loads(text) if text else None)
@@ -88,13 +103,20 @@ def call(session_id, method, path, body=None):
         return res.status, None
 
 
-def session_info(session_id):
-    """Account data for a session id: dict with user_id, username and the csrf fields,
-    or None if the site treats the session as a guest (expired or wrong cookie)."""
-    status, r = call(session_id, "GET", "/api/front/v3/config/initial-dynamic?requestPath=%2Ffavorites")
-    cfg = (r or {}).get("initialDynamic", {}) if isinstance(r, dict) else {}
+def session_info(session_id, timeout=TIMEOUT):
+    """Account data for a session id: dict with user_id, username and the csrf fields.
+    None if the site treats the session as a guest (expired or wrong cookie),
+    False if the site could not be asked (network, server error)."""
+    status, r = call(session_id, "GET", "/api/front/v3/config/initial-dynamic?requestPath=%2Ffavorites", timeout=timeout)
+    if status in (401, 403):
+        log("session check: http %s, logged in: no" % status)
+        return None
+    if status != 200 or not isinstance(r, dict):
+        log("session check: http %s, no answer" % status)
+        return False
+    cfg = r.get("initialDynamic", {})
     user = cfg.get("user") or {}
-    if status != 200 or not user.get("id") or cfg.get("isGuest"):
+    if not user.get("id") or cfg.get("isGuest"):
         log("session check: http %s, logged in: no" % status)
         return None
     log("session check: http %s, logged in: yes" % status)
@@ -134,7 +156,7 @@ def set_favourite(session_id, model_id, add):
     None if the session is no longer valid. Every write gets a fresh csrf token."""
     info = session_info(session_id)
     if not info:
-        return None
+        return info
     uid = info["user_id"]
     if add:
         status, _ = call(session_id, "PUT", "/api/front/users/%s/favorites/%s" % (uid, model_id), csrf_body(info))

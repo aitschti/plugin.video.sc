@@ -64,15 +64,26 @@ def ctx_online_favourite(action, model_id, user):
     add = action == "add"
     ok = account.set_favourite(acc["session_id"], model_id, add)
     if ok is None:
-        xbmcgui.Dialog().ok(heading, L(30815, "The online account session has expired. Please connect it again."))
+        # Remove the session, so the online items disappear until the account is connected again
+        account.expire()
+        xbmcgui.Dialog().ok(L(30800, "Online account"), L(30815, "The online account session has expired. Connect it again under Tools > Connect online account."))
+        if in_online_list():
+            xbmc.executebuiltin("Container.Update(plugin://%s/,replace)" % ADDON_NAME)
+        else:
+            xbmc.executebuiltin("Container.Refresh")
         return
     if not ok:
-        sc.notify(heading, L(30832, "The online favourite could not be changed."), True)
+        # Adding a model that is one already gives an error (http 400)
+        if add and model_id in (account.favourite_ids(acc["session_id"], acc["user_id"]) or []):
+            sc.notify(heading, L(30834, "Already an online favourite: {0}").format(user))
+        else:
+            sc.notify(heading, L(30832, "The online favourite could not be changed."), True)
         return
     sc.notify(heading, (L(30830, "Added: {0}") if add else L(30831, "Removed: {0}")).format(user))
-    # Refresh once the site lists the change, so labels and the online list are right
-    account.wait_for_favourite(acc["session_id"], acc["user_id"], model_id, add)
-    xbmc.executebuiltin("Container.Refresh")
+    # The online list shows the change only once the site lists it (a few seconds later)
+    if in_online_list():
+        account.wait_for_favourite(acc["session_id"], acc["user_id"], model_id, add)
+        xbmc.executebuiltin("Container.Refresh")
 
 def in_online_list():
     return "account=favourites" in xbmc.getInfoLabel("Container.FolderPath")
@@ -81,9 +92,6 @@ if sys.argv[2]:
     cmd = sys.argv[2]
     if cmd == "ctx_add_favourite":
         ctx_add_favourite(sys.argv[3])
-        # The online list shows add or remove for the local favourites
-        if in_online_list():
-            xbmc.executebuiltin("Container.Refresh")
     if cmd == "ctx_online_favourite":
         ctx_online_favourite(sys.argv[3], sys.argv[4], sys.argv[5])
     if cmd == "ctx_remove_favourite":

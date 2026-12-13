@@ -138,6 +138,7 @@ def evaluate_request():
     """Evaluate what has been picked in Kodi"""
     
     if not sys.argv[2]:
+        check_account_once()
         get_menu("main")
         return
 
@@ -273,8 +274,33 @@ def tool_account_check():
     info = account.session_info(acc["session_id"]) if acc else None
     if info:
         xbmcgui.Dialog().ok(L(30800, "Online account"), L(30807, "Connected as {0}.").format(info["username"]))
+    elif info is False:
+        xbmcgui.Dialog().ok(L(30800, "Online account"), L(30833, "Stripchat could not be reached. Please try again later."))
     else:
-        xbmcgui.Dialog().ok(L(30800, "Online account"), L(30815, "The online account session has expired. Please connect it again."))
+        account_expired()
+
+def check_account_once():
+    """Check the stored session once per Kodi run, when the main menu opens. An expired session is removed,
+    so the online items do not show. Without an answer from the site the session stays and is checked next time."""
+    prop = "%s.account_checked" % ADDON_NAME
+    home = xbmcgui.Window(10000)
+    acc = account.load()
+    if not acc or home.getProperty(prop) == account.session_key(acc):
+        return
+    info = account.session_info(acc["session_id"], timeout=5)
+    if info is None:
+        account.expire()
+        sc.notify(L(30800, "Online account"), L(30835, "Session expired. Connect it again under Tools."), True)
+    elif info:
+        # Remember which session was checked (a new cookie gets checked again)
+        home.setProperty(prop, account.session_key(acc))
+
+def account_expired():
+    """Remove the expired session, tell the user and go back to the main menu without the online items."""
+    if account.is_connected():
+        account.expire()
+    xbmcgui.Dialog().ok(L(30800, "Online account"), L(30815, "The online account session has expired. Connect it again under Tools > Connect online account."))
+    xbmc.executebuiltin("Container.Update(%s,replace)" % sys.argv[0])
 
 def tool_account_disconnect():
     xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
@@ -293,24 +319,27 @@ def get_online_favourites():
     """Favourites of the connected online account. The site lists offline favourites with the session
     cookie only, so the others are the ids not in that list, each read from the cam endpoint."""
     acc = account.load()
-    ids = account.favourite_ids(acc["session_id"], acc["user_id"]) if acc else None
+    if not acc:
+        # Disconnected or expired meanwhile
+        xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
+        xbmc.executebuiltin("Container.Update(%s,replace)" % sys.argv[0])
+        return
+    ids = account.favourite_ids(acc["session_id"], acc["user_id"])
     offline = account.offline_favourites(acc["session_id"]) if ids is not None else None
     if offline is None:
         xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
-        if acc and account.session_info(acc["session_id"]):
-            xbmcgui.Dialog().ok(L(30801, "Online favourites"), L(30827, "The online favourites could not be loaded. Please try again later."))
+        if account.session_info(acc["session_id"]) is None:
+            account_expired()
         else:
-            xbmcgui.Dialog().ok(L(30801, "Online favourites"), L(30815, "The online account session has expired. Please connect it again."))
+            xbmcgui.Dialog().ok(L(30801, "Online favourites"), L(30827, "The online favourites could not be loaded. Please try again later."))
         return
 
     if DEL_THUMBS_ON_STARTUP:
         sc.tool_thumbnails_delete_from_db()
 
-    # The context menu needs the ids too
-    global _online_ids
-    _online_ids = set(ids)
     # The offline list may still hold a favourite removed a moment ago
-    offline = [m for m in offline if m.get("id") in _online_ids]
+    id_set = set(ids)
+    offline = [m for m in offline if m.get("id") in id_set]
     # Ids that are not in the offline list: read their cam data in parallel
     offline_ids = {m.get("id") for m in offline}
     other_ids = [i for i in ids if i not in offline_ids]
@@ -349,7 +378,7 @@ def get_online_favourites():
         vit.setPlot(get_tag_string_for_plot(user) + L(30587, "Status: {0}").format(get_status_nice(status)) + "\n"
                     + get_prices_string_for_plot(user))
         vit.setPlaycount(0)
-        li.addContextMenuItems(get_ctx_for_cam_item(username, None, user.get("id")), True)
+        li.addContextMenuItems(get_ctx_for_cam_item(username, False, user.get("id"), True), True)
         items.append((sys.argv[0] + '?playactor=' + username, li, False))
 
     xbmcplugin.setContent(PLUGIN_ID, 'videos')
@@ -1061,7 +1090,7 @@ def search_actor():
 
             # Context menu
             model_id = ((data.get("user") or {}).get("user") or {}).get("id") if isinstance(data, dict) else None
-            li.addContextMenuItems(get_ctx_for_cam_item(s, None, model_id), True)
+            li.addContextMenuItems(get_ctx_for_cam_item(s, False, model_id), True)
 
             # Regex bio stats
             # Bio stats
@@ -1245,57 +1274,30 @@ def get_cam_infos_as_items(cams):
             # Clear playcount for directory items
             vit.setPlaycount(0)
             # Context menu
-            li.addContextMenuItems(get_ctx_for_cam_item(username, None, item.get('id')), True)
+            li.addContextMenuItems(get_ctx_for_cam_item(username, False, item.get('id')), True)
             items.append((url, li, False))
     return items
 
-_online_ids = False
+_connected = None
 
-def get_online_ids():
-    """Model ids of the online favourites as a set (read once per call of the add-on),
-    None if no account is connected. An empty set if the list cannot be read."""
-    global _online_ids
-    if _online_ids is False:
-        acc = account.load()
-        if not acc:
-            _online_ids = None
-        else:
-            ids = account.favourite_ids(acc["session_id"], acc["user_id"])
-            _online_ids = set(ids or [])
-    return _online_ids
-
-_local_users = None
-
-def get_local_users():
-    """Usernames in the local favourites (lower case)."""
-    global _local_users
-    if _local_users is None:
-        try:
-            db_con = sc.connect_favourites_db()
-            _local_users = {row[0].lower() for row in db_con.execute("SELECT user FROM favourites")}
-            db_con.close()
-        except Exception:
-            _local_users = set()
-    return _local_users
-
-def get_ctx_for_cam_item(username, remove=None, model_id=None):
-    # Context menu. remove: True/False for the local favourites, None to look it up
+def get_ctx_for_cam_item(username, remove=False, model_id=None, online=False):
+    # Context menu. remove: in the local favourites list, online: in the online favourites list.
+    # Elsewhere both offer "add" without asking whether the model is one already (adding again does no harm)
     commands = []
-    if remove is None:
-        remove = username.lower() in get_local_users()
     # Favourites
     if remove:
         commands.append(('[COLOR orange]' + ADDON_SHORTNAME + ' - ' + L(30641, "Remove favourite") + ' [/COLOR]','RunScript(' + ADDON_NAME + ', ' + str(sys.argv[1]) + ', ctx_remove_favourite, ' + username + ')'))
     else:
         commands.append(('[COLOR orange]' + ADDON_SHORTNAME + ' - ' + L(30640, "Add as favourite") + ' [/COLOR]','RunScript(' + ADDON_NAME + ', ' + str(sys.argv[1]) + ', ctx_add_favourite, ' + username + ')'))
     # Online favourites, only with a connected account
-    online_ids = get_online_ids()
-    if online_ids is not None:
+    global _connected
+    if _connected is None:
+        _connected = account.is_connected()
+    if _connected:
         try:
             mid = int(model_id) if model_id else None
         except (TypeError, ValueError):
             mid = None
-        online = mid is not None and mid in online_ids
         label = L(30829, "Remove online favourite") if online else L(30828, "Add online favourite")
         commands.append(('[COLOR %s]%s - %s [/COLOR]' % (ACCOUNT_COLOR, ADDON_SHORTNAME, label),
                          'RunScript(%s, %s, ctx_online_favourite, %s, %s, %s)'
