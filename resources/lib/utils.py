@@ -553,7 +553,7 @@ def get_data_from_page(page):
 def get_json_from_api(url, timeout=4):
     """Fetch JSON from a URL and return parsed object. Simple wrapper that doesn't rely on get_data_from_page."""
     try:
-        req = Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        req = Request(url, headers=FORWARD_HEADERS)
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read()
             # try to detect encoding, default to utf-8

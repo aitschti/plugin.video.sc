@@ -17,13 +17,20 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
+try:
+    from resources.lib.utils import FORWARD_HEADERS
+except ImportError:
+    # RunScript (helperscript.py) runs with resources/lib as source dir
+    from utils import FORWARD_HEADERS
+
 ADDON_NAME = "plugin.video.sc"
 ADDON_SHORTNAME = "SC"
 ADDON = xbmcaddon.Addon(id=ADDON_NAME)
 
 BASE = "https://stripchat.com"
 COOKIE_NAME = "stripchat_com_sessionId"
-UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+# Same browser User-Agent as all other requests of the add-on, never Kodi's own
+UA = FORWARD_HEADERS["User-Agent"]
 ACCOUNT_FILE = xbmcvfs.translatePath("special://profile/addon_data/%s/account.json" % ADDON_NAME)
 TIMEOUT = 20
 
@@ -85,7 +92,7 @@ def is_connected():
 
 def call(session_id, method, path, body=None, timeout=TIMEOUT):
     """One request to the site with the session cookie. Returns (http status, parsed JSON or None)."""
-    headers = {"User-Agent": UA, "Accept": "application/json", "Content-Type": "application/json",
+    headers = {"User-Agent": UA, "Accept": "application/json", "Accept-Language": FORWARD_HEADERS["Accept-Language"], "Content-Type": "application/json",
                "Origin": BASE, "Referer": BASE + "/", "Cookie": "%s=%s" % (COOKIE_NAME, session_id)}
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
