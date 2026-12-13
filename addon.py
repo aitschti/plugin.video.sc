@@ -15,8 +15,8 @@ from resources.lib import utils as sc19
 
 
 # Common config constants (avilable in all modules)
-ADDON_NAME = "plugin.video.sc19"
-ADDON_SHORTNAME = "SC19"
+ADDON_NAME = "plugin.video.sc"
+ADDON_SHORTNAME = "SC"
 ADDON = xbmcaddon.Addon(id=ADDON_NAME)
 
 from resources.lib.lang import L

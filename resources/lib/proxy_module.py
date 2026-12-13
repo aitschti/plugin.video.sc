@@ -29,13 +29,13 @@ try:
     LOG_ERROR = xbmc.LOGERROR
 
     def _log(msg, level=LOG_INFO): # type: ignore
-        xbmc.log(f"SC19 Proxy: {msg}", level)
+        xbmc.log(f"SC Proxy: {msg}", level)
 except Exception:
     def _log(msg, level=None):
-        print(f"SC19 Proxy: {msg}")
+        print(f"SC Proxy: {msg}")
 
 # Verbosity control (ERROR|INFO|DEBUG). Default: ERROR
-LOG_VERBOSITY = os.environ.get('SC19_PROXY_LOG', 'INFO').upper()
+LOG_VERBOSITY = os.environ.get('SC_PROXY_LOG', 'INFO').upper()
 
 def _debug(msg: str):
     if LOG_VERBOSITY == 'DEBUG':
@@ -118,7 +118,7 @@ def _pick_cdn(stream_name):
     _error("No CDN domain delivered the playlist")
     try:
         xbmcgui.Dialog().notification(
-            'SC19 ' + L(30750, "Proxy Error"),
+            'SC ' + L(30750, "Proxy Error"),
             L(30757, "No CDN reachable"),
             xbmcgui.NOTIFICATION_ERROR,
             5000
@@ -180,7 +180,7 @@ def _get_decode_key():
                 _error("Decode key is empty in addon settings. Playback will fail for encrypted streams.")
                 try:
                     xbmcgui.Dialog().notification(
-                        'SC19 ' + L(30750, "Proxy Error"),
+                        'SC ' + L(30750, "Proxy Error"),
                         L(30754, "Decode key (pdkey) is not set in addon settings"),
                         xbmcgui.NOTIFICATION_ERROR,
                         5000
@@ -205,7 +205,7 @@ def _get_pkey():
                 _error("pkey is empty in addon settings. Playback will fail for encrypted streams.")
                 try:
                     xbmcgui.Dialog().notification(
-                        'SC19 ' + L(30750, "Proxy Error"),
+                        'SC ' + L(30750, "Proxy Error"),
                         L(30755, "pkey is not set in addon settings"),
                         xbmcgui.NOTIFICATION_ERROR,
                         5000
@@ -349,7 +349,7 @@ def _extract_psch_and_pkey(m3u8_text):
             _error(f"Loaded pkey '{loaded_pkey}' not found in playlist. Using last v2 line.")
             try:
                 xbmcgui.Dialog().notification(
-                    'SC19 ' + L(30753, "Proxy Warning"),
+                    'SC ' + L(30753, "Proxy Warning"),
                     L(30756, "Configured pkey not found in playlist"),
                     xbmcgui.NOTIFICATION_WARNING,
                     4000
@@ -540,7 +540,7 @@ def _notify_ended(url, status):
         return
     _ended_notified[model_id] = now
     try:
-        xbmcgui.Dialog().notification('SC19', L(30758, "Stream no longer available ({0})").format(status),
+        xbmcgui.Dialog().notification('SC', L(30758, "Stream no longer available ({0})").format(status),
                                       xbmcgui.NOTIFICATION_INFO, 5000)
     except Exception:
         pass
@@ -614,9 +614,9 @@ class _ProxyHandler(BaseHTTPRequestHandler):
             message = format % args  # Format the message (e.g., "GET /username HTTP/1.1" 200 -)
             if message.startswith("GET"):  # Only log GET requests
                 try:
-                    xbmc.log(f"SC19 Proxy: {message}", xbmc.LOGINFO)
+                    xbmc.log(f"SC Proxy: {message}", xbmc.LOGINFO)
                 except Exception:
-                    print(f"SC19 Proxy: {message}")  # Fallback if xbmc unavailable
+                    print(f"SC Proxy: {message}")  # Fallback if xbmc unavailable
         # Otherwise, suppress default logging (do nothing)
 
     def handle_one_request(self):

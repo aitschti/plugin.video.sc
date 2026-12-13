@@ -1,4 +1,4 @@
-# plugin.video.sc19
+# plugin.video.sc
 
 A kodi addon for streaming cams from Stripchat. Requires Kodi 21 or newer, tested with Kodi 21 and the Kodi 22 release candidate.
 Integrates a proxy for decoding newly scrambled playlist segment URLs by Stripchat (see notes below).

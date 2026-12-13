@@ -14,8 +14,8 @@ import urllib.parse
 from datetime import datetime, timedelta
 
 # Common config constants (avilable in all modules)
-ADDON_NAME = "plugin.video.sc19"
-ADDON_SHORTNAME = "SC19"
+ADDON_NAME = "plugin.video.sc"
+ADDON_SHORTNAME = "SC"
 ADDON = xbmcaddon.Addon(id=ADDON_NAME)
 
 try:
@@ -278,7 +278,7 @@ def tool_import_keys():
         
     except Exception as e:
         xbmcgui.Dialog().ok(L(30662, "Import Keys"), L(30690, "Error reading or parsing file:\n{0}").format(str(e)))
-        xbmc.log(f"SC19 Import Keys Error: {e}", level=xbmc.LOGERROR)
+        xbmc.log(f"SC Import Keys Error: {e}", level=xbmc.LOGERROR)
 
 def format_timestamp_to_local(timestamp):
     """Convert UTC timestamp to local time"""

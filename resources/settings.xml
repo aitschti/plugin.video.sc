@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings version="1">
-    <section id="plugin.video.sc19">
+    <section id="plugin.video.sc">
         <category id="categories" label="30040">
             <group id="1">
                 <setting id="list_limit" type="integer" label="30006">
@@ -58,7 +58,7 @@
                 </setting>
                 <setting id="fav_backup" type="action" label="30013">
                   <level>0</level>
-                  <data>RunPlugin(plugin://plugin.video.sc19/?tool=fav-backup)</data>
+                  <data>RunPlugin(plugin://plugin.video.sc/?tool=fav-backup)</data>
                   <constraints>
                     <allowempty>true</allowempty>
                   </constraints>
@@ -68,7 +68,7 @@
                 </setting>
                 <setting id="fav_restore" type="action" label="30014">
                   <level>0</level>
-                  <data>RunPlugin(plugin://plugin.video.sc19/?tool=fav-restore)</data>
+                  <data>RunPlugin(plugin://plugin.video.sc/?tool=fav-restore)</data>
                   <constraints>
                     <allowempty>true</allowempty>
                   </constraints>
@@ -163,7 +163,7 @@
                 </setting>
                 <setting id="import_keys" type="action" label="30029">
                   <level>0</level>
-                  <data>RunPlugin(plugin://plugin.video.sc19/?tool=import-keys)</data>
+                  <data>RunPlugin(plugin://plugin.video.sc/?tool=import-keys)</data>
                   <constraints>
                     <allowempty>true</allowempty>
                   </constraints>

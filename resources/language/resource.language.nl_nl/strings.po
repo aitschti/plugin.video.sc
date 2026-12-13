@@ -1,6 +1,6 @@
 # Kodi Media Center language file
-# Addon Name: SC19
-# Addon id: plugin.video.sc19
+# Addon Name: SC
+# Addon id: plugin.video.sc
 # Addon Provider: aitschti
 msgid ""
 msgstr ""

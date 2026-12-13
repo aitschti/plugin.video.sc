@@ -4,7 +4,7 @@ import xbmc
 import xbmcaddon
 import xbmcvfs
 
-ADDON_NAME = "plugin.video.sc19"
+ADDON_NAME = "plugin.video.sc"
 ADDON = xbmcaddon.Addon(id=ADDON_NAME)
 
 # Options of the ui_language setting, 0 = Kodi default (getLocalizedString)
