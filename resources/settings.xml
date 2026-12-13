@@ -136,7 +136,7 @@
             <group id="1">
                 <setting id="proxy_port" type="integer" label="30024" help="30060">
                   <level>0</level>
-                  <default>8099</default>
+                  <default>8098</default>
                   <control type="edit" format="integer">
                     <heading>30024</heading>
                   </control>

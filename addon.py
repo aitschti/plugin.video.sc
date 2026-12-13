@@ -825,7 +825,7 @@ def play_actor(actor, genre="Stripchat"):
             xbmc.log(ADDON_SHORTNAME + ": Using external proxy: " + pl, 1)
         else:
             # Always use internal proxy
-            proxy_port = ADDON.getSettingInt('proxy_port') or 8099
+            proxy_port = ADDON.getSettingInt('proxy_port') or 8098
             xbmc.log(ADDON_SHORTNAME + ": Proxy port: " + str(proxy_port), 1)
             
             # Check if port is already in use (proxy running)

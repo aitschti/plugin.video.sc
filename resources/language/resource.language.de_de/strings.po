@@ -199,8 +199,8 @@ msgid "Uses the playlist with all quality variants instead of best quality only.
 msgstr "Verwendet die Playlist mit allen Qualitätsstufen statt nur der besten. Hilft bei Wiedergabeproblemen, kann aber langsamer sein."
 
 msgctxt "#30060"
-msgid "Port of the internal HLS proxy that decodes the playlists. Default: 8099. It must not be used by another application."
-msgstr "Port des internen HLS-Proxys, der die Playlists entschlüsselt. Standard: 8099. Er darf von keiner anderen Anwendung belegt sein."
+msgid "Port of the internal HLS proxy that decodes the playlists. Default: 8098. It must not be used by another application."
+msgstr "Port des internen HLS-Proxys, der die Playlists entschlüsselt. Standard: 8098. Er darf von keiner anderen Anwendung belegt sein."
 
 msgctxt "#30061"
 msgid "Uses an external proxy (e.g. scp-standalone) instead of the internal one."

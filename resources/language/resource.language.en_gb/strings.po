@@ -247,7 +247,7 @@ msgid "Uses the playlist with all quality variants instead of best quality only.
 msgstr ""
 
 msgctxt "#30060"
-msgid "Port of the internal HLS proxy that decodes the playlists. Default: 8099. It must not be used by another application."
+msgid "Port of the internal HLS proxy that decodes the playlists. Default: 8098. It must not be used by another application."
 msgstr ""
 
 msgctxt "#30061"
