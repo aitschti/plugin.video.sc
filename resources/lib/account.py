@@ -93,7 +93,9 @@ def is_connected():
 def call(session_id, method, path, body=None, timeout=TIMEOUT):
     """One request to the site with the session cookie. Returns (http status, parsed JSON or None)."""
     headers = {"User-Agent": UA, "Accept": "application/json", "Accept-Language": FORWARD_HEADERS["Accept-Language"], "Content-Type": "application/json",
-               "Origin": BASE, "Referer": BASE + "/", "Cookie": "%s=%s" % (COOKIE_NAME, session_id)}
+               "Origin": BASE, "Referer": BASE + "/",
+               # The browser sends the "stay logged in" flag too; with it the site renews the session for 30 days
+               "Cookie": "%s=%s; stripchat_com_sessionRemember=1" % (COOKIE_NAME, session_id)}
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(BASE + path, data=data, headers=headers, method=method)
     try:
@@ -171,6 +173,14 @@ def set_favourite(session_id, model_id, add):
         status, _ = call(session_id, "DELETE", "/api/front/users/%s/favorites" % uid,
                          csrf_body(info, favoriteIds=[model_id]))
     log("favourite %s: http %s" % ("add" if add else "remove", status))
+    return status in (200, 204)
+
+
+def keep_alive(session_id, info):
+    """Send the activity signal the site sends from an open browser tab. The answer renews the session
+    for 30 days (measured: Set-Cookie with the same value and a new expiry). Returns True on success."""
+    status, _ = call(session_id, "PUT", "/api/front/users/%s/activity" % info["user_id"], csrf_body(info), timeout=5)
+    log("activity: http %s" % status)
     return status in (200, 204)
 
 

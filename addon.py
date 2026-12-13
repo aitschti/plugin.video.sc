@@ -292,6 +292,8 @@ def check_account_once():
         account.expire()
         sc.notify(L(30800, "Online account"), L(30835, "Session expired. Connect it again under Tools."), True)
     elif info:
+        # Keep the session alive, as an open browser tab does
+        account.keep_alive(acc["session_id"], info)
         # Remember which session was checked (a new cookie gets checked again)
         home.setProperty(prop, account.session_key(acc))
 
