@@ -18,10 +18,10 @@ import xbmcaddon
 import xbmcvfs
 
 try:
-    from resources.lib.utils import FORWARD_HEADERS
+    from resources.lib.http_headers import BROWSER_USER_AGENT, ACCEPT_LANGUAGE
 except ImportError:
     # RunScript (helperscript.py) runs with resources/lib as source dir
-    from utils import FORWARD_HEADERS
+    from http_headers import BROWSER_USER_AGENT, ACCEPT_LANGUAGE
 
 ADDON_NAME = "plugin.video.sc"
 ADDON_SHORTNAME = "SC"
@@ -30,7 +30,7 @@ ADDON = xbmcaddon.Addon(id=ADDON_NAME)
 BASE = "https://stripchat.com"
 COOKIE_NAME = "stripchat_com_sessionId"
 # Same browser User-Agent as all other requests of the add-on, never Kodi's own
-UA = FORWARD_HEADERS["User-Agent"]
+UA = BROWSER_USER_AGENT
 ACCOUNT_FILE = xbmcvfs.translatePath("special://profile/addon_data/%s/account.json" % ADDON_NAME)
 TIMEOUT = 20
 
@@ -92,7 +92,7 @@ def is_connected():
 
 def call(session_id, method, path, body=None, timeout=TIMEOUT):
     """One request to the site with the session cookie. Returns (http status, parsed JSON or None)."""
-    headers = {"User-Agent": UA, "Accept": "application/json", "Accept-Language": FORWARD_HEADERS["Accept-Language"], "Content-Type": "application/json",
+    headers = {"User-Agent": UA, "Accept": "application/json", "Accept-Language": ACCEPT_LANGUAGE, "Content-Type": "application/json",
                "Origin": BASE, "Referer": BASE + "/",
                # The browser sends the "stay logged in" flag too; with it the site renews the session for 30 days
                "Cookie": "%s=%s; stripchat_com_sessionRemember=1" % (COOKIE_NAME, session_id)}
