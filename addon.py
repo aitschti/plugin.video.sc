@@ -13,6 +13,7 @@ import socket
 from resources.lib import proxy_module
 from resources.lib import utils as sc
 from resources.lib import account
+from resources.lib import live_tags
 
 
 # Common config constants (avilable in all modules)
@@ -88,7 +89,12 @@ SITE_MENU = ((L(30520, "Categories - Girls"), "sitecat=cats-f", L(30527, "Show g
              (L(30525, "Search Exact"), "search", L(30533, "Search for an exact username.\nA little more info about cam than normal search.")),
              (L(30526, "Tools"), "sitecat=tools", L(30534, "Some tools for cleanup and favourites."))
              )
+LIVE_TAGS_PLOT = L(30839, "Categories of the site with the number of cams live right now. The list changes with who is online.")
+# Names of the primary tags for the path shown above a list
+PRIMARY_NAMES = {"girls": L(30520, "Categories - Girls"), "couples": L(30521, "Categories - Couples"),
+                 "men": L(30522, "Categories - Guys"), "trans": L(30523, "Categories - Trans")}
 SITE_CATS_F     = ((L(30524, "Search"), "fuzzy/girls", L(30535, "Search for cams in girls category")),
+                   (L(30838, "Live tags"), "livetags=girls", LIVE_TAGS_PLOT),
                    (L(30539, "All"), "category/girls", ""),
                    (L(30541, "Recommended"), "category/girls/recommended", ""),
                    (L(30542, "VR cams"), "category/girls/autoTagVr", ""),
@@ -105,12 +111,15 @@ SITE_CATS_F     = ((L(30524, "Search"), "fuzzy/girls", L(30535, "Search for cams
                    (L(30552, "Latina"), "category/girls/ethnicityLatino", ""),
                    (L(30553, "White"), "category/girls/ethnicityWhite", ""))
 SITE_CATS_M     = ((L(30524, "Search"), "fuzzy/men", L(30536, "Search for cams in men category")),
+                   (L(30838, "Live tags"), "livetags=men", LIVE_TAGS_PLOT),
                    (L(30539, "All"), "category/men", ""),
                    (L(30540, "New cams"), "category/men/autoTagNew", ""))
 SITE_CATS_C     = ((L(30524, "Search"), "fuzzy/couples", L(30537, "Search for cams in couples category")),
+                   (L(30838, "Live tags"), "livetags=couples", LIVE_TAGS_PLOT),
                    (L(30539, "All"), "category/couples", ""),
                    (L(30540, "New cams"), "category/couples/autoTagNew", ""))
 SITE_CATS_T     = ((L(30524, "Search"), "fuzzy/trans", L(30538, "Search for cams in trans category")),
+                   (L(30838, "Live tags"), "livetags=trans", LIVE_TAGS_PLOT),
                    (L(30539, "All"), "category/trans", ""),
                    (L(30540, "New cams"), "category/trans/autoTagNew", ""))
 # Colour of the online account menu and context menu items
@@ -147,6 +156,7 @@ def evaluate_request():
     
     # Map parameters to functions
     param_map = {
+        "livetags=": get_live_tags,
         "sitecat=": get_menu,
         # Before "favourites", which is part of "account=favourites"
         "account=": get_account_list,
@@ -172,7 +182,9 @@ def evaluate_request():
             if key == "fuzzy/":
                 func(param.split("fuzzy/")[1].split("?")[0])
                 return
-            if key == "sitecat=":
+            if key == "livetags=":
+                func(re.findall(r'livetags=(.*)', param)[0])
+            elif key == "sitecat=":
                 func(re.findall(r'sitecat=(.*)', param)[0])
             elif key == "getProfile":
                 func(re.findall(r'\?getProfile=(.*)', param)[0])
@@ -573,6 +585,39 @@ def get_favourites():
     except Exception:
         pass
 
+def get_live_tags(path):
+    """Live tags of the site: "girls" lists the tag groups, "girls/age" the tags of one group with live counts.
+    A tag opens the normal category list (category/<primary>/<tag>)."""
+    primary, _, alias = path.partition("/")
+    groups = live_tags.fetch(primary)
+    if not groups:
+        xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
+        xbmcgui.Dialog().ok(L(30838, "Live tags"), L(30840, "The live tags could not be loaded. Please try again later."))
+        return
+    crumbs = [PRIMARY_NAMES.get(primary, primary), L(30838, "Live tags")]
+    items = []
+    if not alias:
+        for group, tags in groups:
+            li = xbmcgui.ListItem("%s (%d)" % (live_tags.group_name(group), len(tags)))
+            li.getVideoInfoTag().setPlot(", ".join("%s (%d)" % (live_tags.tag_name(t, primary), n) for t, n in tags[:12])
+                                         + (", …" if len(tags) > 12 else ""))
+            li.setArt({'icon': 'DefaultFolder.png', 'thumb': 'DefaultFolder.png'})
+            items.append((sys.argv[0] + "?livetags=" + primary + "/" + group, li, True))
+    else:
+        crumbs.append(live_tags.group_name(alias))
+        for tag, count in dict(groups).get(alias, []):
+            li = xbmcgui.ListItem("%s (%d)" % (live_tags.tag_name(tag, primary), count))
+            li.getVideoInfoTag().setPlot(L(30841, "Cams live right now: {0}").format(count))
+            li.setArt({'icon': 'DefaultFolder.png', 'thumb': 'DefaultFolder.png'})
+            items.append((sys.argv[0] + "?category/" + primary + "/" + tag, li, True))
+    # The path above the list, for skins and users without the ".." item
+    xbmcplugin.setPluginCategory(PLUGIN_ID, " / ".join(crumbs))
+    # Order of the site (groups) or by live count (tags); by name stays selectable
+    xbmcplugin.addSortMethod(PLUGIN_ID, xbmcplugin.SORT_METHOD_UNSORTED)
+    xbmcplugin.addSortMethod(PLUGIN_ID, xbmcplugin.SORT_METHOD_LABEL)
+    xbmcplugin.addDirectoryItems(PLUGIN_ID, items)
+    xbmcplugin.endOfDirectory(PLUGIN_ID)
+
 def get_cams_by_category():
     """List available cams by category"""
 
@@ -602,6 +647,10 @@ def get_cams_by_category():
 
     url = API_ENDPOINT_MODELS_FILTER.format(limit, offset, primaryTag, filterGroupTags, sortBy)
     xbmc.log("URL: " + url, 1)
+    crumbs = [PRIMARY_NAMES.get(primaryTag, primaryTag)]
+    if filterGroupTags:
+        crumbs.append(live_tags.tag_name(filterGroupTags, primaryTag))
+    xbmcplugin.setPluginCategory(PLUGIN_ID, " / ".join(crumbs))
 
     try:
         data = sc.get_data_from_page(url)
