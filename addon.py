@@ -490,6 +490,8 @@ def get_favourites():
         if user_id:
            li.setProperty('sc_user_id', str(user_id))
         vit = li.getVideoInfoTag()
+        # Without data (n/a) the cam goes with the offline ones
+        is_off = True
 
         # Get JSON for model to load avatar, fanart and status
         try:
@@ -499,6 +501,7 @@ def get_favourites():
                 
                 if data and "user" in data:
                     status = data["user"]["user"].get('status', 'unknown')
+                    is_off = status == "off"
                     username_display = get_username_string_from_status(username, status)
                     
                     # Show avatar if not live
@@ -532,6 +535,7 @@ def get_favourites():
                     snap = "https://img.doppiocdn.net/thumbs/{0}/{1}_webp".format(timestamp, user_id)
                     # Use pre-checked result
                     if image_availability.get(username, False):
+                        is_off = False
                         li.setArt({'icon': snap, 'thumb': snap, 'fanart': 'DefaultVideo.png'})
                     else:
                         # Use offline icon if snapshot doesn't exist
@@ -548,6 +552,8 @@ def get_favourites():
         li.setLabel(username_display)
         # Set title
         vit.setTitle(username_display)
+        # Online first, then offline, each by name (as in the online favourites)
+        vit.setSortTitle(("1" if is_off else "0") + " - " + username.lower())
         # Clear playcount for directory items
         vit.setPlaycount(0)
         # Context menu        
@@ -557,6 +563,7 @@ def get_favourites():
 
     # Put items to virtual directory listing and set sortings
     xbmcplugin.setContent(int(sys.argv[1]), 'videos')
+    xbmcplugin.addSortMethod(int(sys.argv[1]), xbmcplugin.SORT_METHOD_VIDEO_SORT_TITLE)
     xbmcplugin.addSortMethod(int(sys.argv[1]), xbmcplugin.SORT_METHOD_LABEL)
     xbmcplugin.addDirectoryItems(PLUGIN_ID, items)
     xbmcplugin.endOfDirectory(PLUGIN_ID)
