@@ -8,10 +8,13 @@ The add-on is not in a Kodi repository. Download the ZIP file from the releases 
 
 ## Features
 
-- **New: your Stripchat account in Kodi.** Connect your account once and see your online favourites in Kodi, add or remove them from any list. See [Online account](#online-account).
+- **New: Live tags.** Each of the four categories has a Live tags entry with the tag groups of the site (Age, Hair, Private Shows, Popular and more) and in each group the tags with the number of cams live right now. See [Live tags](#live-tags).
+- **New: category names as on the site.** Live tags and the fixed category entries use the names the site itself shows, in your language (for example Teen 18+, New Models).
+- Your Stripchat account in Kodi: connect your account once and see your online favourites in Kodi, add or remove them from any list. See [Online account](#online-account).
 - Cam lists for all main categories, with pages (cams per page and sort order in the settings)
+- Lists carry their path (for example Categories - Girls / Live tags / Hair), which the skin can show at the top
 - Search by exact name or with a fuzzy search
-- Local favourites, with backup and restore (set a backup folder in the settings first)
+- Local favourites, with backup and restore (set a backup folder in the settings first). Like the online favourites, they list the cams that are online first, then the others, each by name.
 - Online state of your favourites before the list opens (can be turned off in the settings, it takes a moment with many favourites)
 - Profile albums and videos of a performer (context menu), download of profile videos and trailers (set a download folder first)
 - Cam states such as idle, private or group show in the lists
@@ -29,6 +32,28 @@ The add-on is not in a Kodi repository. Download the ZIP file from the releases 
 2. **Keys (pkey and pdkey).** Both are needed to play streams. Enter them in Settings > Proxy, or import them from a text file (`pkey:pdkey`) with Settings > Proxy > Import keys from file or in the Tools menu. **Please don't ask for keys here.** The "documentation" issue explains how to get them yourself.
 3. **Proxy port.** The built-in proxy uses port 8098. If another program already uses it, pick another port in Settings > Proxy.
 4. **Favourites backup.** Set a backup folder in Settings > Favourites. With it you can back up and restore your favourites and share them with other Kodi devices in your network.
+
+## Live tags
+
+Live tags shows the categories of the site the way the site's own menu does, with live numbers.
+
+- Open a category (for example Categories - Girls) and pick **Live tags**, right below Search.
+- You get the tag groups of the site, for example Specials, Age, Ethnicity, Body Type, Hair, Private Shows and Popular. The number in brackets is the number of tags in the group.
+- A group lists its tags with the number of cams live right now, for example Redhead (326), most first. Sort by name is selectable.
+- A tag opens the normal cam list, with pages and the usual context menu.
+
+The groups and numbers come fresh from the site every time you open them, so they change with who is online.
+
+### Names from the site
+
+SC uses the names the site shows, in the language of SC (the add-on setting or Kodi's language). This applies to the live tags and to the fixed entries of the category menus, such as Teen 18+, New Models or Latina.
+
+- The names come from the site's own text files. When you open SC, it checks once per Kodi start whether the site has new texts.
+- Only when there are new texts, or when you change the language, SC downloads them (about 2.7 MB) and shows a short message. The result is kept in the add-on's data folder as `tag_names.json` (about 100 KB), one file for the current language.
+- The names of the tag groups (Age, Hair, Private Shows …) are copied from the site's files into SC, in all eight languages of SC. A group the site adds later shows its id until SC knows its name.
+- If the site can't be reached, the fixed category entries keep SC's own texts.
+
+This feature is new and may still change over the next days.
 
 ## Online account
 
