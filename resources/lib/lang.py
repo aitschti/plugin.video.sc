@@ -51,11 +51,16 @@ def _read_po(folder):
     return entries
 
 
-def _load():
+def _setting_folder():
+    """Language folder chosen in the addon settings, None for the Kodi default."""
     try:
-        folder = UI_LANGUAGES[ADDON.getSettingInt('ui_language')]
+        return UI_LANGUAGES[ADDON.getSettingInt('ui_language')]
     except (IndexError, TypeError):
-        folder = None
+        return None
+
+
+def _load():
+    folder = _setting_folder()
     if not folder:
         return {}
     # Untranslated ids of the chosen language fall back to English
@@ -63,6 +68,14 @@ def _load():
     if folder != FALLBACK_LANGUAGE:
         strings.update(_read_po(folder))
     return strings
+
+
+def site_language():
+    """Language code of the site's text files for the UI language, e.g. "de", "br" for Portuguese (Brazil)."""
+    folder = _setting_folder()
+    # "resource.language.de_de" from the setting, else Kodi's language as "de-de"
+    code = (folder[18:] if folder else xbmc.getLanguage(xbmc.ISO_639_1, True)).replace("_", "-").lower()
+    return "br" if code == "pt-br" else code[:2]
 
 
 def L(string_id, default=""):

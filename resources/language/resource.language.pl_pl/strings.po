@@ -1161,3 +1161,23 @@ msgstr "Otwórz ciasteczka https://stripchat.com. Chrome, Edge: F12 > Aplikacja 
 msgctxt "#30837"
 msgid "Copy the value of {0} and paste it below, together with the code shown in Kodi."
 msgstr "Skopiuj wartość {0} i wklej ją poniżej razem z kodem wyświetlonym w Kodi."
+
+msgctxt "#30838"
+msgid "Live tags"
+msgstr "Live tags"
+
+msgctxt "#30839"
+msgid "Categories of the site with the number of cams live right now. The list changes with who is online."
+msgstr "Kategorie strony z liczbą kamerek nadających teraz na żywo. Lista zmienia się w zależności od tego, kto jest online."
+
+msgctxt "#30840"
+msgid "The live tags could not be loaded. Please try again later."
+msgstr "Nie udało się wczytać live tags. Spróbuj ponownie później."
+
+msgctxt "#30841"
+msgid "Cams live right now: {0}"
+msgstr "Teraz na żywo: {0}"
+
+msgctxt "#30842"
+msgid "Loading the names of the categories from the site"
+msgstr "Wczytywanie nazw kategorii ze strony"

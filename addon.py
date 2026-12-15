@@ -10,6 +10,7 @@ import re
 import urllib.parse
 import urllib.error
 import socket
+import xbmcvfs
 from resources.lib import proxy_module
 from resources.lib import utils as sc
 from resources.lib import account
@@ -21,7 +22,7 @@ ADDON_NAME = "plugin.video.sc"
 ADDON_SHORTNAME = "SC"
 ADDON = xbmcaddon.Addon(id=ADDON_NAME)
 
-from resources.lib.lang import L
+from resources.lib.lang import L, site_language
 
 # Module specific constants
 SNAPSHOT_IMAGE = "https://img.doppiocdn.net/{0}/thumbs/{1}/{2}_webp"
@@ -148,6 +149,7 @@ def evaluate_request():
     
     if not sys.argv[2]:
         check_account_once()
+        tag_names()
         get_menu("main")
         return
 
@@ -256,11 +258,13 @@ def get_menu(param):
             ("[COLOR %s]%s[/COLOR]" % (ACCOUNT_COLOR, L(30800, "Online account")), "sitecat=account",
              L(30824, "Check the session, enter a new session cookie or disconnect."))]
         
-    # Build menu items
+    # Build menu items, categories of the site with the site's name
     items = []
     for item in itemlist:
         url = sys.argv[0] + '?' + item[1]
-        li = xbmcgui.ListItem(item[0])
+        cat = item[1].split("/")
+        label = tag_names().get(cat[1] + "/" + cat[2], item[0]) if cat[0] == "category" and len(cat) == 3 else item[0]
+        li = xbmcgui.ListItem(label)
         vit = li.getVideoInfoTag()
         vit.setPlot(item[2])
         items.append((url, li, True))
@@ -585,6 +589,24 @@ def get_favourites():
     except Exception:
         pass
 
+_tag_names = None
+
+def tag_names():
+    """Names of the site's tags in the UI language, {"girls/ageTeen": "Teen 18+", ...}.
+    Checked against the site once per Kodi run; downloaded only when the site has new texts."""
+    global _tag_names
+    if _tag_names is None:
+        lang = site_language()
+        path = xbmcvfs.translatePath("special://profile/addon_data/%s/tag_names_%s.json" % (ADDON_NAME, lang))
+        _tag_names = live_tags.load_names(path)[0]
+        home = xbmcgui.Window(10000)
+        prop = "%s.tag_names_checked" % ADDON_NAME
+        if home.getProperty(prop) != lang:
+            home.setProperty(prop, lang)
+            _tag_names = live_tags.update_names(path, lang, lambda: sc.notify(
+                L(30838, "Live tags"), L(30842, "Loading the names of the categories from the site"))) or _tag_names
+    return _tag_names
+
 def get_live_tags(path):
     """Live tags of the site: "girls" lists the tag groups, "girls/age" the tags of one group with live counts.
     A tag opens the normal category list (category/<primary>/<tag>)."""
@@ -594,19 +616,20 @@ def get_live_tags(path):
         xbmcplugin.endOfDirectory(PLUGIN_ID, succeeded=False)
         xbmcgui.Dialog().ok(L(30838, "Live tags"), L(30840, "The live tags could not be loaded. Please try again later."))
         return
+    names, lang = tag_names(), site_language()
     crumbs = [PRIMARY_NAMES.get(primary, primary), L(30838, "Live tags")]
     items = []
     if not alias:
         for group, tags in groups:
-            li = xbmcgui.ListItem("%s (%d)" % (live_tags.group_name(group), len(tags)))
-            li.getVideoInfoTag().setPlot(", ".join("%s (%d)" % (live_tags.tag_name(t, primary), n) for t, n in tags[:12])
+            li = xbmcgui.ListItem("%s (%d)" % (live_tags.group_name(group, lang), len(tags)))
+            li.getVideoInfoTag().setPlot(", ".join("%s (%d)" % (live_tags.tag_name(t, primary, names), n) for t, n in tags[:12])
                                          + (", …" if len(tags) > 12 else ""))
             li.setArt({'icon': 'DefaultFolder.png', 'thumb': 'DefaultFolder.png'})
             items.append((sys.argv[0] + "?livetags=" + primary + "/" + group, li, True))
     else:
-        crumbs.append(live_tags.group_name(alias))
+        crumbs.append(live_tags.group_name(alias, lang))
         for tag, count in dict(groups).get(alias, []):
-            li = xbmcgui.ListItem("%s (%d)" % (live_tags.tag_name(tag, primary), count))
+            li = xbmcgui.ListItem("%s (%d)" % (live_tags.tag_name(tag, primary, names), count))
             li.getVideoInfoTag().setPlot(L(30841, "Cams live right now: {0}").format(count))
             li.setArt({'icon': 'DefaultFolder.png', 'thumb': 'DefaultFolder.png'})
             items.append((sys.argv[0] + "?category/" + primary + "/" + tag, li, True))
@@ -649,7 +672,7 @@ def get_cams_by_category():
     xbmc.log("URL: " + url, 1)
     crumbs = [PRIMARY_NAMES.get(primaryTag, primaryTag)]
     if filterGroupTags:
-        crumbs.append(live_tags.tag_name(filterGroupTags, primaryTag))
+        crumbs.append(live_tags.tag_name(filterGroupTags, primaryTag, tag_names()))
     xbmcplugin.setPluginCategory(PLUGIN_ID, " / ".join(crumbs))
 
     try:

@@ -1245,3 +1245,7 @@ msgstr ""
 msgctxt "#30841"
 msgid "Cams live right now: {0}"
 msgstr ""
+
+msgctxt "#30842"
+msgid "Loading the names of the categories from the site"
+msgstr ""

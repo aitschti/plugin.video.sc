@@ -1153,3 +1153,23 @@ msgstr "Open de cookies van https://stripchat.com. Chrome, Edge: F12 > Toepassin
 msgctxt "#30837"
 msgid "Copy the value of {0} and paste it below, together with the code shown in Kodi."
 msgstr "Kopieer de waarde van {0} en plak die hieronder, samen met de code uit Kodi."
+
+msgctxt "#30838"
+msgid "Live tags"
+msgstr "Live tags"
+
+msgctxt "#30839"
+msgid "Categories of the site with the number of cams live right now. The list changes with who is online."
+msgstr "Categorieën van de site met het aantal cams dat nu live is. De lijst verandert met wie er online is."
+
+msgctxt "#30840"
+msgid "The live tags could not be loaded. Please try again later."
+msgstr "De live tags konden niet worden geladen. Probeer het later opnieuw."
+
+msgctxt "#30841"
+msgid "Cams live right now: {0}"
+msgstr "Nu live: {0}"
+
+msgctxt "#30842"
+msgid "Loading the names of the categories from the site"
+msgstr "Namen van de categorieën worden van de site geladen"
