@@ -460,7 +460,7 @@ def get_favourites():
         
         for username, user_id in res:
             if user_id:
-                snap = "https://cdn.net/thumbs/{0}/{1}_webp".format(timestamp, user_id)
+                snap = "https://img.doppiocdn.net/thumbs/{0}/{1}_webp".format(timestamp, user_id)
                 urls_to_check.append((username, snap))
         
         if urls_to_check:
