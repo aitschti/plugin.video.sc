@@ -593,11 +593,12 @@ _tag_names = None
 
 def tag_names():
     """Names of the site's tags in the UI language, {"girls/ageTeen": "Teen 18+", ...}.
-    Checked against the site once per Kodi run; downloaded only when the site has new texts."""
+    Checked against the site once per Kodi run; downloaded when the site has new texts or the language changed."""
     global _tag_names
     if _tag_names is None:
         lang = site_language()
-        path = xbmcvfs.translatePath("special://profile/addon_data/%s/tag_names_%s.json" % (ADDON_NAME, lang))
+        # One file for the current language; the name of the site's file in it includes the language
+        path = xbmcvfs.translatePath("special://profile/addon_data/%s/tag_names.json" % ADDON_NAME)
         _tag_names = live_tags.load_names(path)[0]
         home = xbmcgui.Window(10000)
         prop = "%s.tag_names_checked" % ADDON_NAME
